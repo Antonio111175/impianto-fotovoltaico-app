@@ -1,0 +1,12 @@
+{
+  "name": "impianto-fotovoltaico-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "App offline per gestione impianto fotovoltaico e risparmio",
+  "scripts": { "build": "node -e \"console.log('Web app pronta')\"" },
+  "dependencies": {
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/core": "^7.4.3"
+  },
+  "devDependencies": { "@capacitor/cli": "^7.4.3" }
+}

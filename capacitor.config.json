@@ -1,0 +1,6 @@
+{
+  "appId": "it.agoesvago.impiantofotovoltaico",
+  "appName": "Impianto Fotovoltaico",
+  "webDir": ".",
+  "bundledWebRuntime": false
+}

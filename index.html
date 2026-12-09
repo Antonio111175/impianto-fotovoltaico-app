@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#071b36">
+<title>Impianto Fotovoltaico - Gestione Risparmi</title>
+<style>
+ :root{--green:#087b38;--dark:#061a35;--bg:#071b36;--blue:#dceeff;--yellow:#fff1b8;--red:#ffe0e3;--purple:#eee0ff;--mint:#d9f6e2;--ink:#101d35}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#06162e,#0b2d56);color:var(--ink);font:15px system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{background:linear-gradient(120deg,#06152d,#123d70);color:white;padding:18px 16px 16px;position:sticky;top:0;z-index:5;box-shadow:0 3px 14px #0005;border-bottom:1px solid #3979b8}
+h1{font-size:21px;margin:0}header p{margin:4px 0 0;font-size:12px;opacity:.9}
+main{max-width:900px;margin:auto;padding:12px 12px 90px}
+.tabs{display:flex;gap:7px;overflow:auto;padding:9px 0 12px;position:sticky;top:76px;background:#0a2445;z-index:4}
+.tabs button{white-space:nowrap;border:1px solid #31577f;border-radius:20px;padding:10px 13px;background:#18395f;color:#eaf4ff;font-weight:650}
+.tabs button.active{background:#f5d928;color:#09213e;border-color:#f5d928}
+.panel{display:none}.panel.active{display:block}
+.card{background:#f9fbff;border:1px solid #b7cce4;border-radius:15px;padding:14px;margin:0 0 12px;box-shadow:0 3px 12px #0003}
+.card h2{font-size:17px;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.field{display:flex;flex-direction:column;gap:5px}.field.full{grid-column:1/-1}
+label{font-size:12px;font-weight:650;color:#354b68}
+input,select{width:100%;padding:11px 10px;border:1px solid #aebfd4;border-radius:9px;background:#fff;font:inherit;color:#17233c;min-width:0}
+input:focus,select:focus{outline:2px solid #77a9e3;border-color:#2467a8}
+.hint{font-size:11px;color:#586b83;margin-top:3px;line-height:1.35}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+button.primary,button.secondary,button.danger{border:0;border-radius:11px;padding:13px 15px;font-weight:750;font-size:14px}
+button.primary{background:linear-gradient(120deg,#078b3e,#0c642f);color:white;flex:1}
+button.secondary{background:#dce9f8;color:#12385f}button.danger{background:#ffe5e5;color:#9c1c25}
+.metricgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.metric{border-radius:12px;padding:12px;background:#edf2f8;min-width:0}
+.metric.blue{background:var(--blue)}.metric.yellow{background:var(--yellow)}.metric.red{background:var(--red)}.metric.purple{background:var(--purple)}.metric.green{background:var(--mint)}
+.metric span{display:block;font-size:11px;font-weight:650;color:#344b67}.metric strong{display:block;font-size:20px;margin-top:4px;overflow-wrap:anywhere}.metric small{font-size:11px;color:#56665b}
+.note{background:#eaf4ff;border-radius:10px;padding:10px;font-size:12px;line-height:1.45;color:#294c6c}
+.tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:12px;min-width:560px}th,td{padding:9px 7px;border-bottom:1px solid #e6ece7;text-align:right}th:first-child,td:first-child{text-align:left}th{background:#e5edf8;color:#253f60}
+.rowtitle{font-weight:750;margin:4px 0 10px}.big{font-size:25px;font-weight:850;color:var(--green)}.empty{padding:18px;text-align:center;color:#718075;font-size:13px}
+footer{position:fixed;bottom:0;left:0;right:0;background:#061a35;border-top:1px solid #31577f;padding:8px 12px calc(8px + env(safe-area-inset-bottom));display:flex;justify-content:center;z-index:6}footer span{font-size:11px;color:#eaf4ff;text-align:center}
+canvas{width:100%;height:230px;background:#fff;border-radius:12px;border:1px solid #d5e0ed}
+@media(min-width:650px){.metricgrid{grid-template-columns:repeat(4,minmax(0,1fr))}.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.field.full{grid-column:auto}.field.wide{grid-column:span 2}}
+</style>
+</head>
+<body>
+<header><h1>☀️ Impianto Fotovoltaico</h1><p>Gestione consumi · Risparmi · Rimborsi GSE</p></header>
+<main>
+<nav class="tabs" aria-label="Sezioni">
+<button class="active" data-tab="inserisci">✍️ Inserisci dati</button>
+<button data-tab="mensile">📅 Dati mensili</button>
+<button data-tab="annuale">📊 Riepilogo annuale</button>
+<button data-tab="vita">♾️ Vita impianto</button>
+<button data-tab="gse">🌿 Storico GSE</button>
+<button data-tab="grafici">📈 Grafici</button>
+<button data-tab="backup">💾 Backup / Excel</button>
+</nav>
+
+<section id="inserisci" class="panel active">
+<div class="card">
+<h2>📆 Mese da registrare</h2>
+<div class="grid">
+<div class="field"><label for="month">Mese</label><input id="month" type="month"></div>
+<div class="field"><label for="startDate">Data inizio impianto</label><input id="startDate" type="date" value=""></div>
+</div>
+<div class="hint">La data di inizio serve per il contatore storico: i totali della vita dell'impianto non si azzerano mai.</div>
+</div>
+
+<div class="card">
+<h2>☀️ Dati fotovoltaico del mese</h2>
+<div class="grid">
+<div class="field"><label for="production">Produzione totale (kWh)</label><input id="production" type="number" min="0" step="0.01" placeholder="Es. 520"></div>
+<div class="field"><label for="self">Autoconsumo (kWh)</label><input id="self" type="number" min="0" step="0.01" placeholder="Es. 300"></div>
+<div class="field"><label for="export">Energia immessa in rete (kWh)</label><input id="export" type="number" min="0" step="0.01" placeholder="Es. 220"></div>
+<div class="field"><label for="import">Energia prelevata dalla rete (kWh)</label><input id="import" type="number" min="0" step="0.01" placeholder="Es. 100"></div>
+</div>
+</div>
+
+<div class="card">
+<h2>🧾 Dati bolletta bimestrale</h2>
+<div class="grid">
+<div class="field"><label for="billMonth">Mese corrente della bolletta</label><input id="billMonth" type="month"></div>
+<div class="field"><label for="billKwh">Consumo totale bolletta (kWh)</label><input id="billKwh" type="number" min="0" step="0.01" placeholder="Es. 100"></div>
+<div class="field"><label for="billAmount">Importo totale bolletta (€)</label><input id="billAmount" type="number" min="0" step="0.01" placeholder="Es. 80"></div>
+</div>
+<div class="note" style="margin-top:10px">La bolletta viene divisa in parti uguali tra il mese indicato e quello precedente. Il costo unitario è calcolato come importo totale ÷ kWh totali e viene assegnato a entrambi i mesi.</div>
+</div>
+
+<div class="card" style="background:linear-gradient(135deg,#e1f8e9,#f4fff7);border-color:#a9dfba">
+<h2>💚 Risparmio autoconsumo del mese</h2>
+<div class="metricgrid">
+<div class="metric yellow"><span>Energia autoconsumata</span><strong id="previewSelf">0,00 kWh</strong></div>
+<div class="metric blue"><span>Prezzo energia della bolletta</span><strong id="previewPrice">0,000 €/kWh</strong></div>
+</div>
+<div style="margin-top:12px;padding:12px;background:#fff;border-radius:12px;text-align:center">
+<div style="font-size:12px;font-weight:700;color:#41614b">RISPARMIO STIMATO CON IL SOLARE</div>
+<div id="previewSaving" style="font-size:30px;font-weight:850;color:#087443">0,00 €</div>
+<div id="previewFormula" class="hint">Autoconsumo × costo unitario della bolletta del mese</div>
+</div>
+<div class="hint" style="margin-top:8px">Il calcolo si aggiorna mentre inserisci i valori. Per una bolletta bimestrale usa il prezzo unitario ricavato dall'importo totale diviso i kWh totali.</div>
+</div>
+<div class="card" style="background:linear-gradient(135deg,#ffe1e3,#fff5f5);border-color:#e9a1a8">
+<h2>🔴 Costo teorico senza fotovoltaico</h2>
+<div class="hint">(Prelievo dalla rete + autoconsumo) × prezzo €/kWh del mese · GSE escluso</div>
+<div id="previewNoPv" style="font-size:29px;font-weight:900;color:#a71925;margin-top:7px">0,00 €</div>
+</div>
+
+<div class="card">
+<h2>🌿 Rimborsi GSE</h2>
+<div class="grid">
+<div class="field"><label for="gseYear">Anno di competenza</label><input id="gseYear" type="number" min="2000" max="2100" step="1"></div>
+<div class="field"><label for="advance">Acconto GSE – novembre (€)</label><input id="advance" type="number" min="0" step="0.01" placeholder="0,00"></div>
+<div class="field"><label for="balance">Saldo GSE – giugno (€)</label><input id="balance" type="number" min="0" step="0.01" placeholder="0,00"></div>
+</div>
+<div class="hint">Inserisci solo gli importi effettivamente ricevuti. Se un pagamento non è ancora arrivato, lascia 0.</div>
+</div>
+
+<div class="actions">
+<button class="primary" id="save">💾 Salva dati del mese</button>
+<button class="danger" id="deleteMonth">🗑️ Elimina mese</button>
+<button class="secondary" id="clear">Pulisci campi</button>
+</div>
+<div class="note">I dati vengono salvati in memoria nel browser di questo telefono. Non vengono inviati online. Esporta regolarmente un backup Excel per non perderli se cancelli i dati del browser o cambi telefono.</div>
+</section>
+
+<section id="mensile" class="panel">
+<div class="card"><h2>📅 Riepilogo mensile</h2><div class="field"><label for="viewMonth">Seleziona mese</label><input id="viewMonth" type="month"></div><div id="monthSummary" style="margin-top:12px"></div></div>
+<div class="card"><h2>🗂️ Mesi registrati</h2><div id="monthList" class="tablewrap"></div></div>
+</section>
+
+<section id="annuale" class="panel">
+<div class="card"><h2>📊 Riepilogo annuale</h2><div class="field"><label for="viewYear">Seleziona anno</label><input id="viewYear" type="number" min="2000" max="2100"></div><div id="yearSummary" style="margin-top:12px"></div></div>
+</section>
+
+<section id="vita" class="panel">
+<div class="card"><h2>♾️ Vita dell'impianto</h2><p class="hint" id="lifePeriod"></p><div id="lifeSummary"></div></div>
+</section>
+
+<section id="gse" class="panel">
+<div class="card"><h2>🌿 Storico rimborsi GSE</h2><div id="gseSummary"></div></div>
+<div class="card"><h2>📚 Dettaglio GSE per anno</h2><div id="gseTable" class="tablewrap"></div></div>
+</section>
+
+<section id="grafici" class="panel">
+<div class="card"><h2>📈 Andamento produzione mensile</h2><div class="field"><label for="chartYear">Anno</label><input id="chartYear" type="number" min="2000" max="2100"></div><canvas id="productionChart" width="800" height="300"></canvas></div>
+<div class="card"><h2>💶 Risparmio mensile</h2><canvas id="savingChart" width="800" height="300"></canvas></div>
+</section>
+<section id="backup" class="panel">
+<div class="card"><h2>💾 Backup ed esportazione</h2>
+<div class="actions"><button class="primary" id="excel">⬇️ Esporta Excel (.xlsx)</button><button class="secondary" id="jsonBackup">Backup completo (.json)</button></div>
+<div class="actions"><label class="secondary" style="display:inline-flex;align-items:center;cursor:pointer">Ripristina backup JSON <input id="restore" type="file" accept=".json,application/json" style="display:none"></label><button class="danger" id="deleteAll">Cancella tutti i dati</button></div>
+<div class="hint">Conserva una copia del backup JSON: serve per ripristinare i dati dopo cambio telefono o cancellazione dei dati del browser.</div></div></section>
+</main>
+<footer><span>☀️ Dati salvati su questo dispositivo · Uso offline · Fai regolarmente un backup</span></footer>
+<script>
+(function(){
+const KEY='pv_simple_offline_v1';
+let db=load();
+const $=id=>document.getElementById(id);
+const fmt=(n,d=2)=>Number(n||0).toLocaleString('it-IT',{minimumFractionDigits:d,maximumFractionDigits:d});
+const eur=n=>fmt(n)+' €';
+const kwh=n=>fmt(n)+' kWh';
+const monthName=m=>{if(!m)return '';let [y,mo]=m.split('-').map(Number);return new Date(y,mo-1,1).toLocaleDateString('it-IT',{month:'long',year:'numeric'});};
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||{months:{},gse:{},startDate:''}}catch(e){return {months:{},gse:{},startDate:''}}}
+function persist(){localStorage.setItem(KEY,JSON.stringify(db));}
+function val(id){return Number($(id).value)||0}
+function setVal(id,v){$(id).value=v??''}
+function prevMonth(m){let [y,mo]=m.split('-').map(Number);let d=new Date(y,mo-2,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function monthObj(m){return db.months[m]||{production:0,self:0,export:0,import:0,billKwh:0,billAmount:0,unitCost:0};}
+function gseObj(y){return db.gse[String(y)]||{advance:0,balance:0};}
+function setTab(tab){document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id===tab));document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));}
+document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{setTab(b.dataset.tab);render()}));
+const now=new Date(), ym=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
+$('month').value=ym;$('billMonth').value=ym;$('viewMonth').value=ym;$('viewYear').value=now.getFullYear();$('gseYear').value=now.getFullYear();
+if(db.startDate)$('startDate').value=db.startDate;
+function loadMonthForm(m){
+$('month').value=m;$('billMonth').value=m;
+let x=monthObj(m);
+setVal('production',x.production||'');setVal('self',x.self||'');setVal('export',x.export||'');setVal('import',x.import||'');
+setVal('billKwh','');setVal('billAmount','');
+}
+$('month').addEventListener('change',()=>{loadMonthForm($('month').value);updateSavingPreview()});
+function updateSavingPreview(){
+ let selfKwh=val('self'), billKwh=val('billKwh'), billAmount=val('billAmount');
+ let month=$('month').value||ym, billMonth=$('billMonth').value||month, savedPrice=Number(monthObj(month).unitCost||0);
+ let billApplies=(month===billMonth || month===prevMonth(billMonth));
+ let price=(billApplies && billKwh>0 && billAmount>=0 && $('billKwh').value.trim()!=='' && $('billAmount').value.trim()!=='')?billAmount/billKwh:savedPrice;
+ if(billKwh===0 && $('billKwh').value.trim()!=='' && billAmount>0) price=0;
+ let saving=selfKwh*price;
+ $('previewSelf').textContent=kwh(selfKwh);
+ $('previewPrice').textContent=fmt(price,3)+' €/kWh';
+ $('previewSaving').textContent=eur(saving);
+ $('previewFormula').textContent=fmt(selfKwh)+' kWh × '+fmt(price,3)+' €/kWh = '+eur(saving);
+ let noPv=(val('import')+selfKwh)*price; $('previewNoPv').textContent=eur(noPv);
+}
+['self','import','billKwh','billAmount'].forEach(id=>$(id).addEventListener('input',updateSavingPreview));
+$('save').addEventListener('click',()=>{
+let m=$('month').value;if(!m){alert('Seleziona il mese.');return;}
+db.startDate=$('startDate').value||db.startDate||'';
+let old=monthObj(m);
+db.months[m]={...old,production:val('production'),self:val('self'),export:val('export'),import:val('import')};
+let bm=$('billMonth').value;
+let bk=val('billKwh'),ba=val('billAmount');
+if(bk>0||ba>0){
+ if(!bm){alert('Seleziona il mese della bolletta.');return;}
+ let unit=bk>0?ba/bk:0, halfK=bk/2,halfA=ba/2, pm=prevMonth(bm);
+ [pm,bm].forEach(mm=>{let o=monthObj(mm);db.months[mm]={...o,billKwh:halfK,billAmount:halfA,unitCost:unit};});
+}
+let gy=String($('gseYear').value||new Date().getFullYear());
+let existingGse=gseObj(gy);
+let adv=$('advance').value.trim()===''?Number(existingGse.advance||0):val('advance');
+let bal=$('balance').value.trim()===''?Number(existingGse.balance||0):val('balance');
+if($('advance').value.trim()!==''||$('balance').value.trim()!==''){db.gse[gy]={advance:adv,balance:bal};}
+persist();$('billKwh').value='';$('billAmount').value='';alert('Dati salvati. I riepiloghi sono stati aggiornati.');render();
+});
+$('clear').addEventListener('click',()=>{['production','self','export','import','billKwh','billAmount','advance','balance'].forEach(id=>setVal(id,''));updateSavingPreview()});
+$('deleteMonth').addEventListener('click',()=>{
+ const m=$('month').value;
+ if(!m){alert('Seleziona prima il mese da eliminare.');return;}
+ if(!Object.prototype.hasOwnProperty.call(db.months,m)){alert('Non ci sono dati registrati per '+monthName(m)+'.');return;}
+ const label=monthName(m);
+ if(!confirm('ATTENZIONE: vuoi eliminare i dati registrati di '+label+'? Questa operazione non si può annullare.'))return;
+ if(!confirm('SECONDA CONFERMA: eliminare definitivamente '+label+'? I dati del mese verranno rimossi dai riepiloghi annuali e dal totale vita impianto.'))return;
+ delete db.months[m];
+ persist();
+ loadMonthForm(m);
+ updateSavingPreview();
+ render();
+ alert('Dati di '+label+' eliminati.');
+});
+$('viewMonth').addEventListener('change',render);$('viewYear').addEventListener('change',render);$('chartYear').value=now.getFullYear();$('chartYear').addEventListener('change',render);
+function metricsHTML(x){
+let saving=(x.self||0)*(x.unitCost||0), noPv=((x.self||0)+(x.import||0))*(x.unitCost||0);
+return `<div class="metricgrid">
+<div class="metric green"><span>Produzione</span><strong>${kwh(x.production)}</strong></div>
+<div class="metric yellow"><span>Autoconsumo</span><strong>${kwh(x.self)}</strong></div>
+<div class="metric blue"><span>Immissione in rete</span><strong>${kwh(x.export)}</strong></div>
+<div class="metric red"><span>Prelievo dalla rete</span><strong>${kwh(x.import)}</strong></div>
+<div class="metric"><span>Consumo bolletta</span><strong>${kwh(x.billKwh)}</strong></div>
+<div class="metric purple"><span>Importo bolletta</span><strong>${eur(x.billAmount)}</strong></div>
+<div class="metric"><span>Costo unitario</span><strong>${fmt(x.unitCost,3)} €/kWh</strong></div>
+<div class="metric green"><span>Risparmio autoconsumo stimato</span><strong>${eur(saving)}</strong></div><div class="metric red"><span>Costo teorico senza FV (GSE escluso)</span><strong>${eur(noPv)}</strong></div></div>`;
+}
+function sumMonths(keys){let s={production:0,self:0,export:0,import:0,billKwh:0,billAmount:0,saving:0,noPv:0};keys.forEach(m=>{let x=monthObj(m);['production','self','export','import','billKwh','billAmount'].forEach(k=>s[k]+=Number(x[k]||0));s.saving+=Number(x.self||0)*Number(x.unitCost||0);s.noPv+=(Number(x.self||0)+Number(x.import||0))*Number(x.unitCost||0)});return s}
+function keysForYear(y){return Object.keys(db.months).filter(m=>m.startsWith(String(y)+'-')).sort()}
+function yearsGSE(){return Object.keys(db.gse).sort()}
+function gseTotals(keys){return keys.reduce((a,y)=>{let g=gseObj(y);a.advance+=Number(g.advance||0);a.balance+=Number(g.balance||0);return a},{advance:0,balance:0})}
+function summaryBlock(s,includeGse=false,g={}){
+let gtotal=(g.advance||0)+(g.balance||0),total=s.saving+gtotal;
+return `<div class="metricgrid">
+<div class="metric green"><span>Produzione totale</span><strong>${kwh(s.production)}</strong></div>
+<div class="metric yellow"><span>Autoconsumo</span><strong>${kwh(s.self)}</strong></div>
+<div class="metric blue"><span>Immissione</span><strong>${kwh(s.export)}</strong></div>
+<div class="metric red"><span>Prelievo</span><strong>${kwh(s.import)}</strong></div>
+<div class="metric"><span>Consumi bollette</span><strong>${kwh(s.billKwh)}</strong></div>
+<div class="metric purple"><span>Totale bollette</span><strong>${eur(s.billAmount)}</strong></div>
+<div class="metric green"><span>Risparmio autoconsumo</span><strong>${eur(s.saving)}</strong></div><div class="metric red"><span>Costo teorico senza FV</span><strong>${eur(s.noPv)}</strong></div>
+${includeGse?`<div class="metric purple"><span>Totale GSE (acconti + saldi)</span><strong>${eur(gtotal)}</strong></div>
+<div class="metric green" style="grid-column:1/-1;border:2px solid #78c995;background:#d9f6e3"><span>RISPARMIO TOTALE VITA / ANNO</span><strong style="font-size:27px">${eur(total)}</strong><small>Risparmio autoconsumo + tutti i rimborsi GSE registrati</small></div>`:''}
+</div>`;
+}
+function drawChart(id,items,color){let c=$(id);if(!c)return;let ctx=c.getContext('2d'),w=c.width,h=c.height;ctx.clearRect(0,0,w,h);ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);let max=Math.max(1,...items.map(x=>x.value)),left=48,bottom=h-38,top=18,plotH=bottom-top,barW=Math.max(8,(w-left-20)/Math.max(items.length,1)*.58),step=(w-left-20)/Math.max(items.length,1);ctx.strokeStyle='#d9e2ed';ctx.fillStyle='#53657b';ctx.font='16px sans-serif';for(let i=0;i<5;i++){let yy=top+plotH*i/4;ctx.beginPath();ctx.moveTo(left,yy);ctx.lineTo(w-12,yy);ctx.stroke();}items.forEach((it,i)=>{let bh=it.value/max*(plotH-8),x=left+i*step+(step-barW)/2,y=bottom-bh;ctx.fillStyle=color;ctx.fillRect(x,y,barW,bh);ctx.fillStyle='#354b68';ctx.textAlign='center';ctx.font='15px sans-serif';ctx.fillText(it.label,x+barW/2,bottom+23);});if(!items.length){ctx.textAlign='center';ctx.fillText('Nessun dato registrato per questo anno',w/2,h/2);}}
+function render(){
+let m=$('viewMonth').value||ym,x=monthObj(m);
+$('monthSummary').innerHTML=`<div class="rowtitle">${esc(monthName(m))}</div>${metricsHTML(x)}`;
+let keys=Object.keys(db.months).sort();
+$('monthList').innerHTML=keys.length?`<table><thead><tr><th>Mese</th><th>Produzione</th><th>Autoconsumo</th><th>Immissione</th><th>Prelievo</th><th>Bollette €</th></tr></thead><tbody>${keys.map(k=>{let a=monthObj(k);return `<tr><td>${esc(monthName(k))}</td><td>${fmt(a.production)}</td><td>${fmt(a.self)}</td><td>${fmt(a.export)}</td><td>${fmt(a.import)}</td><td>${fmt(a.billAmount)}</td></tr>`}).join('')}</tbody></table>`:'<div class="empty">Nessun mese registrato.</div>';
+let y=Number($('viewYear').value)||now.getFullYear(), ys=keysForYear(y),s=sumMonths(ys),g=gseTotals([String(y)]);
+$('yearSummary').innerHTML=`<div class="rowtitle">Anno ${y}</div>${summaryBlock(s,true,g)}<p class="hint">Il risparmio da autoconsumo usa il costo unitario della bolletta assegnato a ciascun mese.</p>`;
+let allS=sumMonths(keys),allG=gseTotals(yearsGSE()),start=db.startDate?new Date(db.startDate+'T00:00:00').toLocaleDateString('it-IT'):'data non impostata';
+$('lifePeriod').textContent='Dal '+start+' fino a oggi · totale progressivo non azzerato';
+$('lifeSummary').innerHTML=summaryBlock(allS,true,allG)+`<div class="note" style="margin-top:10px"><b>Come si calcola il risparmio totale dalla nascita dell'impianto:</b> somma di tutti i risparmi mensili da autoconsumo di tutti gli anni + tutti gli acconti GSE + tutti i saldi GSE registrati. Il totale è progressivo e non si azzera a fine anno.</div>`;
+$('gseSummary').innerHTML=`<div class="metricgrid"><div class="metric yellow"><span>Totale acconti ricevuti</span><strong>${eur(allG.advance)}</strong></div><div class="metric blue"><span>Totale saldi ricevuti</span><strong>${eur(allG.balance)}</strong></div><div class="metric green"><span>Totale GSE vita impianto</span><strong>${eur(allG.advance+allG.balance)}</strong></div></div>`;
+let gy=yearsGSE();
+$('gseTable').innerHTML=gy.length?`<table><thead><tr><th>Anno</th><th>Acconto novembre</th><th>Saldo giugno</th><th>Totale anno</th></tr></thead><tbody>${gy.map(k=>{let a=gseObj(k);return `<tr><td>${esc(k)}</td><td>${eur(a.advance)}</td><td>${eur(a.balance)}</td><td>${eur(a.advance+a.balance)}</td></tr>`}).join('')}</tbody></table>`:'<div class="empty">Nessun rimborso GSE registrato.</div>';
+let cy=Number($('chartYear')?.value)||y;drawChart('productionChart',keysForYear(cy).map(k=>({label:k.slice(5),value:monthObj(k).production})), '#1769aa');drawChart('savingChart',keysForYear(cy).map(k=>({label:k.slice(5),value:monthObj(k).self*monthObj(k).unitCost})), '#078b3e');
+}
+function download(name,blob){let a=document.createElement('a');let u=URL.createObjectURL(blob);a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1500)}
+$('jsonBackup').addEventListener('click',()=>download('backup_fotovoltaico.json',new Blob([JSON.stringify(db,null,2)],{type:'application/json'})));
+$('restore').addEventListener('change',async e=>{let f=e.target.files[0];if(!f)return;try{let v=JSON.parse(await f.text());if(!v.months||!v.gse)throw new Error();db=v;persist();render();alert('Backup ripristinato.');}catch(err){alert('File di backup non valido.');}e.target.value='';});
+$('deleteAll').addEventListener('click',()=>{if(confirm('Vuoi cancellare definitivamente tutti i dati salvati su questo telefono? Prima crea un backup.')){db={months:{},gse:{},startDate:''};persist();render();alert('Dati cancellati.');}});
+/* Minimal XLSX writer: creates a valid uncompressed ZIP containing an Office Open XML workbook. */
+function crc32(bytes){let c=-1;for(let i=0;i<bytes.length;i++){c^=bytes[i];for(let j=0;j<8;j++)c=(c>>>1)^((c&1)?0xedb88320:0)}return(c^-1)>>>0}
+function u16(n){return [n&255,(n>>>8)&255]}function u32(n){return [n&255,(n>>>8)&255,(n>>>16)&255,(n>>>24)&255]}
+function zip(files){let enc=new TextEncoder(),parts=[],central=[],offset=0;for(let name in files){let nb=enc.encode(name),data=enc.encode(files[name]),crc=crc32(data);let local=new Uint8Array([...u32(0x04034b50),...u16(20),...u16(0),...u16(0),...u16(0),...u16(0),...u32(crc),...u32(data.length),...u32(data.length),...u16(nb.length),...u16(0),...nb,...data]);parts.push(local);let c=new Uint8Array([...u32(0x02014b50),...u16(20),...u16(20),...u16(0),...u16(0),...u16(0),...u16(0),...u32(crc),...u32(data.length),...u32(data.length),...u16(nb.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(offset),...nb]);central.push(c);offset+=local.length}let cdLen=central.reduce((a,b)=>a+b.length,0),end=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(central.length),...u16(central.length),...u32(cdLen),...u32(offset),...u16(0)]);return new Blob([...parts,...central,end],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
+function xmlEsc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function col(n){let s='';while(n){let r=(n-1)%26;s=String.fromCharCode(65+r)+s;n=Math.floor((n-1)/26)}return s}
+function sheet(rows){let body=rows.map((r,i)=>'<row r="'+(i+1)+'">'+r.map((v,j)=>{let ref=col(j+1)+(i+1);if(typeof v==='number'&&isFinite(v))return '<c r="'+ref+'"><v>'+v+'</v></c>';return '<c r="'+ref+'" t="inlineStr"><is><t>'+xmlEsc(v)+'</t></is></c>'}).join('')+'</row>').join('');return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'+body+'</sheetData></worksheet>'}
+$('excel').addEventListener('click',()=>{
+let monthRows=[['Mese','Produzione kWh','Autoconsumo kWh','Immissione kWh','Prelievo kWh','Bolletta kWh','Importo bolletta EUR','Costo unitario EUR/kWh','Risparmio autoconsumo EUR']];
+Object.keys(db.months).sort().forEach(m=>{let x=monthObj(m);monthRows.push([m,x.production,x.self,x.export,x.import,x.billKwh,x.billAmount,x.unitCost,x.self*x.unitCost])});
+let gRows=[['Anno','Acconto GSE novembre EUR','Saldo GSE giugno EUR','Totale GSE EUR']];yearsGSE().forEach(y=>{let g=gseObj(y);gRows.push([Number(y),g.advance,g.balance,g.advance+g.balance])});
+let sums=sumMonths(Object.keys(db.months)),gt=gseTotals(yearsGSE());
+let sumRows=[['Voce','Totale'],['Data inizio impianto',db.startDate||''],['Produzione totale kWh',sums.production],['Autoconsumo totale kWh',sums.self],['Immissione totale kWh',sums.export],['Prelievo totale kWh',sums.import],['Consumi bollette kWh',sums.billKwh],['Totale bollette EUR',sums.billAmount],['Risparmio autoconsumo EUR',sums.saving],['Acconti GSE EUR',gt.advance],['Saldi GSE EUR',gt.balance],['Totale GSE EUR',gt.advance+gt.balance],['Risparmio complessivo EUR',sums.saving+gt.advance+gt.balance]];
+let files={
+'[Content_Types].xml':'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet3.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>',
+'_rels/.rels':'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
+'xl/workbook.xml':'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Dati mensili" sheetId="1" r:id="rId1"/><sheet name="Storico GSE" sheetId="2" r:id="rId2"/><sheet name="Riepilogo vita" sheetId="3" r:id="rId3"/></sheets></workbook>',
+'xl/_rels/workbook.xml.rels':'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet3.xml"/></Relationships>',
+'xl/worksheets/sheet1.xml':sheet(monthRows),'xl/worksheets/sheet2.xml':sheet(gRows),'xl/worksheets/sheet3.xml':sheet(sumRows)
+};
+download('fotovoltaico_backup.xlsx',zip(files));
+});
+render();updateSavingPreview();
+})();
+</script>
+</body></html>
