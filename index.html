@@ -273,6 +273,15 @@ $('gseTable').innerHTML=gy.length?`<table><thead><tr><th>Anno</th><th>Acconto no
 let cy=Number($('chartYear')?.value)||y;drawChart('productionChart',keysForYear(cy).map(k=>({label:k.slice(5),value:monthObj(k).production})), '#1769aa');drawChart('savingChart',keysForYear(cy).map(k=>({label:k.slice(5),value:monthObj(k).self*monthObj(k).unitCost})), '#078b3e');
 }
 function download(name,blob){let a=document.createElement('a');let u=URL.createObjectURL(blob);a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1500)}
+ async function download(name,blob){
+  try{
+    if(typeof window.saveBackupFile!=='function') throw new Error('Modulo backup non caricato');
+    await window.saveBackupFile(name,blob);
+  }catch(err){
+    console.error(err);
+    alert('Backup non riuscito: '+(err.message||err));
+  }
+ }
 $('jsonBackup').addEventListener('click',()=>download('backup_fotovoltaico.json',new Blob([JSON.stringify(db,null,2)],{type:'application/json'})));
 $('restore').addEventListener('change',async e=>{let f=e.target.files[0];if(!f)return;try{let v=JSON.parse(await f.text());if(!v.months||!v.gse)throw new Error();db=v;persist();render();alert('Backup ripristinato.');}catch(err){alert('File di backup non valido.');}e.target.value='';});
 $('deleteAll').addEventListener('click',()=>{if(confirm('Vuoi cancellare definitivamente tutti i dati salvati su questo telefono? Prima crea un backup.')){db={months:{},gse:{},startDate:''};persist();render();alert('Dati cancellati.');}});
